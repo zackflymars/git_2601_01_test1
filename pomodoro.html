@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍅 番茄钟计时器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #fff;
+            margin-bottom: 30px;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            font-size: 2.5rem;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .mode-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .mode-tab {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .mode-tab.work {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .mode-tab.break {
+            background: #4ecdc4;
+            color: white;
+        }
+
+        .mode-tab.active {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .timer-display {
+            font-size: 5rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 30px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .timer-display.work {
+            color: #ff6b6b;
+        }
+
+        .timer-display.break {
+            color: #4ecdc4;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-reset {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .stats {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .stats h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+        }
+
+        .stat-value {
+            color: #2c3e50;
+            font-weight: bold;
+        }
+
+        .tomato-count {
+            font-size: 2rem;
+            margin: 20px 0;
+        }
+
+        .history {
+            margin-top: 20px;
+            text-align: left;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .history-item {
+            padding: 8px;
+            background: #f8f9fa;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            display: none;
+            text-align: center;
+        }
+
+        .notification.show {
+            display: block;
+            animation: popIn 0.3s ease;
+        }
+
+        .notification h2 {
+            color: #ff6b6b;
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .notification p {
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+
+        @keyframes popIn {
+            from {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+            to {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>🍅 番茄钟计时器</h1>
+
+    <div class="container">
+        <div class="mode-tabs">
+            <button class="mode-tab work active" onclick="switchMode('work')">
+                🌱 工作模式
+            </button>
+            <button class="mode-tab break" onclick="switchMode('break')">
+                ☕ 休息模式
+            </button>
+        </div>
+
+        <div class="timer-display work" id="timerDisplay">25:00</div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="startBtn" onclick="toggleTimer()">
+                ▶ 开始
+            </button>
+            <button class="btn btn-reset" onclick="resetTimer()">
+                ↻ 重置
+            </button>
+        </div>
+
+        <div class="tomato-count">
+            🍅 已完成 <span id="tomatoCount">0</span> 个番茄
+        </div>
+
+        <div class="stats">
+            <h3>📊 统计信息</h3>
+            <div class="stat-item">
+                <span class="stat-label">今日番茄数</span>
+                <span class="stat-value" id="todayCount">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">今日工作时长</span>
+                <span class="stat-value" id="todayWorkTime">0 分钟</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">总番茄数</span>
+                <span class="stat-value" id="totalCount">0</span>
+            </div>
+        </div>
+
+        <div class="history">
+            <h3>📝 完成记录</h3>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="notification" id="notification">
+        <h2>🎉 时间到！</h2>
+        <p id="notificationText">休息一下吧！</p>
+        <button class="btn btn-primary" onclick="closeNotification()">
+            确定
+        </button>
+    </div>
+
+    <script>
+        const WORK_TIME = 25 * 60
+        const BREAK_TIME = 5 * 60
+        const LONG_BREAK_TIME = 15 * 60
+        const TOMATOES_FOR_LONG_BREAK = 4
+
+        let currentMode = 'work'
+        let timeLeft = WORK_TIME
+        let timerInterval = null
+        let isRunning = false
+        let tomatoesCompleted = 0
+        let todayTomatoes = 0
+        let todayWorkMinutes = 0
+        let lastWorkStart = null
+
+        const STORAGE_KEY = 'pomodoroStats'
+
+        function loadStats() {
+            const saved = localStorage.getItem(STORAGE_KEY)
+            if (saved) {
+                const stats = JSON.parse(saved)
+                const today = new Date().toDateString()
+                
+                if (stats.lastDate === today) {
+                    todayTomatoes = stats.todayTomatoes || 0
+                    todayWorkMinutes = stats.todayWorkMinutes || 0
+                } else {
+                    todayTomatoes = 0
+                    todayWorkMinutes = 0
+                }
+                
+                tomatoesCompleted = stats.totalTomatoes || 0
+            }
+            updateStats()
+            loadHistory()
+        }
+
+        function saveStats() {
+            const stats = {
+                totalTomatoes: tomatoesCompleted,
+                todayTomatoes: todayTomatoes,
+                todayWorkMinutes: todayWorkMinutes,
+                lastDate: new Date().toDateString(),
+                history: getHistory()
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(stats))
+        }
+
+        function updateStats() {
+            document.getElementById('tomatoCount').textContent = tomatoesCompleted
+            document.getElementById('todayCount').textContent = todayTomatoes
+            document.getElementById('todayWorkTime').textContent = todayWorkMinutes + ' 分钟'
+            document.getElementById('totalCount').textContent = tomatoesCompleted
+        }
+
+        function getHistory() {
+            const saved = localStorage.getItem(STORAGE_KEY)
+            if (saved) {
+                const stats = JSON.parse(saved)
+                return stats.history || []
+            }
+            return []
+        }
+
+        function addToHistory(action) {
+            let history = getHistory()
+            const entry = {
+                action: action,
+                time: new Date().toLocaleString('zh-CN'),
+                mode: currentMode
+            }
+            history.unshift(entry)
+            if (history.length > 20) {
+                history = history.slice(0, 20)
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'),
+                history: history
+            }))
+            loadHistory()
+        }
+
+        function loadHistory() {
+            const history = getHistory()
+            const historyList = document.getElementById('historyList')
+            historyList.innerHTML = history.map(item => `
+                <div class="history-item">
+                    ${item.action} - ${item.time}
+                </div>
+            `).join('')
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60)
+            const secs = seconds % 60
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+        }
+
+        function updateDisplay() {
+            const display = document.getElementById('timerDisplay')
+            display.textContent = formatTime(timeLeft)
+            
+            if (currentMode === 'work') {
+                display.className = 'timer-display work'
+            } else {
+                display.className = 'timer-display break'
+            }
+        }
+
+        function switchMode(mode) {
+            if (isRunning) {
+                return
+            }
+            
+            currentMode = mode
+            
+            const workTab = document.querySelector('.mode-tab.work')
+            const breakTab = document.querySelector('.mode-tab.break')
+            
+            if (mode === 'work') {
+                workTab.classList.add('active')
+                breakTab.classList.remove('active')
+                timeLeft = WORK_TIME
+            } else {
+                workTab.classList.remove('active')
+                breakTab.classList.add('active')
+                timeLeft = BREAK_TIME
+            }
+            
+            updateDisplay()
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('startBtn')
+            
+            if (isRunning) {
+                clearInterval(timerInterval)
+                isRunning = false
+                btn.innerHTML = '▶ 开始'
+                
+                if (currentMode === 'work' && lastWorkStart) {
+                    const elapsed = Math.floor((Date.now() - lastWorkStart) / 1000 / 60)
+                    todayWorkMinutes += elapsed
+                    lastWorkStart = null
+                    updateStats()
+                    saveStats()
+                }
+            } else {
+                isRunning = true
+                btn.innerHTML = '⏸ 暂停'
+                
+                if (currentMode === 'work') {
+                    lastWorkStart = Date.now()
+                }
+                
+                timerInterval = setInterval(() => {
+                    timeLeft--
+                    updateDisplay()
+                    
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval)
+                        isRunning = false
+                        btn.innerHTML = '▶ 开始'
+                        handleTimerEnd()
+                    }
+                }, 1000)
+            }
+        }
+
+        function handleTimerEnd() {
+            if (currentMode === 'work') {
+                tomatoesCompleted++
+                todayTomatoes++
+                
+                if (lastWorkStart) {
+                    todayWorkMinutes += 25
+                    lastWorkStart = null
+                }
+                
+                addToHistory('🍅 完成一个番茄')
+                
+                updateStats()
+                saveStats()
+                
+                if (tomatoesCompleted % TOMATOES_FOR_LONG_BREAK === 0) {
+                    showNotification('🎉 太棒了！完成了 ' + TOMATOES_FOR_LONG_BREAK + ' 个番茄！', '长时间休息一下吧！')
+                } else {
+                    showNotification('🎉 时间到！', '休息一下吧！')
+                }
+                
+                currentMode = 'break'
+                timeLeft = BREAK_TIME
+                switchMode('break')
+            } else {
+                showNotification('☕ 休息结束！', '准备好开始下一个番茄了吗？')
+                
+                currentMode = 'work'
+                timeLeft = WORK_TIME
+                switchMode('work')
+            }
+        }
+
+        function showNotification(title, text) {
+            document.getElementById('notification').querySelector('h2').textContent = title
+            document.getElementById('notificationText').textContent = text
+            document.getElementById('notification').classList.add('show')
+            document.getElementById('overlay').classList.add('show')
+        }
+
+        function closeNotification() {
+            document.getElementById('notification').classList.remove('show')
+            document.getElementById('overlay').classList.remove('show')
+        }
+
+        document.getElementById('overlay').addEventListener('click', closeNotification)
+
+        function resetTimer() {
+            clearInterval(timerInterval)
+            isRunning = false
+            document.getElementById('startBtn').innerHTML = '▶ 开始'
+            
+            if (currentMode === 'work') {
+                timeLeft = WORK_TIME
+            } else {
+                timeLeft = BREAK_TIME
+            }
+            
+            updateDisplay()
+        }
+
+        loadStats()
+        updateDisplay()
+    </script>
+</body>
+</html>
